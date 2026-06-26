@@ -1,0 +1,29 @@
+# ── Python ───────────────────────────────────────────────
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# ── PlatformIO / ESP32 build output ──────────────────────
+esp32_firmware/.pio/
+.pio/
+
+# ── Raw datasets (downloaded, not redistributed in repo) ──
+data/cmapss/
+*.rul-datasets/
+
+# ── LaTeX build artifacts ────────────────────────────────
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.bbl
+*.blg
+
+# ── OS / editor ──────────────────────────────────────────
+.DS_Store
+*.swp

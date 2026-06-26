@@ -1,0 +1,26 @@
+[
+  {
+    "model": "nested_lnn",
+    "total_params": 3538,
+    "fp32_kb": 13.82,
+    "int8_kb": 3.46
+  },
+  {
+    "model": "lstm",
+    "total_params": 56641,
+    "fp32_kb": 221.25,
+    "int8_kb": 55.31
+  },
+  {
+    "model": "cnn_lstm",
+    "total_params": 65249,
+    "fp32_kb": 254.88,
+    "int8_kb": 63.72
+  },
+  {
+    "model": "cfc",
+    "total_params": 16433,
+    "fp32_kb": 64.19,
+    "int8_kb": 16.05
+  }
+]

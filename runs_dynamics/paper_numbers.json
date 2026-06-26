@@ -1,0 +1,13 @@
+{
+  "NSEEDS": 5,
+  "NL_BASE": 54.7,
+  "NL_ANOM0": 34.8,
+  "NL_ANOMF": 28.9,
+  "WIDE_PARAMS": 10596,
+  "WIDE_BASE": 47.05,
+  "WIDE_VS_LSTM": 5.3,
+  "LSTM_BWT": -13.57,
+  "EWC_BWT": -5.37,
+  "EWC_OVERHEAD_KB": 442.5,
+  "CROSS_DATASET_ROWS": "    \\multirow{2}{*}{FD001} & RMSE$_\\text{post}$ & 54.7 & 25.6 & 27.6 & 25.8 \\\\\n     & BWT & -0.0 & -12.0 & -13.6 & -12.0 \\\\ \\midrule\n    \\multirow{2}{*}{FD002} & RMSE$_\\text{post}$ & 43.5 & 41.9 & 47.0 & 43.6 \\\\\n     & BWT & +0.0 & -25.1 & -30.5 & -27.5 \\\\ \\midrule\n    \\multirow{2}{*}{FD003} & RMSE$_\\text{post}$ & 48.7 & 36.3 & 37.1 & 30.2 \\\\\n     & BWT & +0.0 & -18.8 & -24.2 & -17.5 \\\\ \\midrule\n    \\multirow{2}{*}{FD004} & RMSE$_\\text{post}$ & 34.4 & 41.3 & 76.0 & 55.5 \\\\\n     & BWT & -0.1 & -21.4 & -56.6 & -36.7 \\\\ \\midrule"
+}
