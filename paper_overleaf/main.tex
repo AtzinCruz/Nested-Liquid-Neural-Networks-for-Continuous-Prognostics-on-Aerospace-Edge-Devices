@@ -1,40 +1,34 @@
-% ============================================================
-%  Nested Liquid Neural Networks for Aerospace Edge Prognostics
-%  Atzin Cruz — 2025
-%  Springer LNCS proceedings format (llncs.cls)
-% ============================================================
-\documentclass[runningheads]{llncs}
+%% ============================================================
+%%  Nested Liquid Neural Networks for Aerospace Edge Prognostics
+%%  Atzin Cruz - 2025
+%%  Elsevier CAS single-column format (cas-sc.cls)
+%%  Target journal: Reliability Engineering & System Safety
+%% ============================================================
+\documentclass[a4paper,fleqn]{cas-sc}
 
-\usepackage[T1]{fontenc}
-\usepackage{amsmath,amssymb}
-\usepackage{booktabs}
-\usepackage{graphicx}
-\usepackage{xcolor}
-\usepackage{caption}
-\usepackage{subcaption}
+% Numbered citation/reference style (Reliability Engineering & System Safety)
+\usepackage[numbers,sort&compress]{natbib}
+
+% --- Extra packages (graphicx, amsmath, amssymb, booktabs, multirow,
+%     array, xcolor, hyperref and T1 fontenc are ALREADY loaded by cas-sc.cls;
+%     do NOT reload them, and do NOT load the caption/subcaption packages,
+%     because cas-sc.cls provides its own caption formatting.) ---
 \usepackage{microtype}
 \usepackage{siunitx}
-\usepackage{multirow}
-\usepackage{array}
-\usepackage[section]{placeins}  % \FloatBarrier at each section -> floats stay in-section
-\usepackage{hyperref}
-\usepackage{cleveref}
-
-% Springer eBook URL style (per LLNCS guidelines)
-\renewcommand\UrlFont{\color{blue}\rmfamily}
-\urlstyle{rm}
+\usepackage[section]{placeins}   % \FloatBarrier at each section
+\usepackage{xurl}                % allow long URLs (e.g. repo link) to line-break
+\usepackage{cleveref}            % load AFTER hyperref (hyperref is loaded by the class)
 
 \graphicspath{{./}{figures/}}
 
-% ── macros ───────────────────────────────────────────────────────────────────
+% --- macros -----------------------------------------------------------------
 \newcommand{\nested}{\textsc{Nested\,LNN}}
 \newcommand{\rmse}{\mathrm{RMSE}}
 \newcommand{\Rtwo}{R^{2}}
 \newcommand{\bwt}{\mathrm{BWT}}
 
-% ── ESP32 Level-1 update-cost measurements (filled from hardware run 2026-06-26)
+% --- ESP32 Level-1 update-cost measurements (hardware run 2026-06-26) --------
 % Measured on ESP32-D0WD-V3 @240MHz, mean of 100 steps, 3 consistent reads.
-% forward=4.797ms update=4.818ms backward+DGD=0.021ms per-value=0.406us heap_delta=0
 \newcommand{\HWBWD}{\SI{0.021}{ms} (\SI{21}{\micro s})}
 \newcommand{\HWSRAM}{204\,B (51 FP32)}
 \newcommand{\HWHEAP}{0\,B (no \texttt{malloc})}
@@ -45,52 +39,69 @@
 \begin{document}
 % =============================================================
 
-\title{Nested Liquid Neural Networks for Continuous Prognostics on Aerospace Edge Devices}
-\titlerunning{Nested LNN for Aerospace Edge Prognostics}
+\let\WriteBookmarks\relax
+\def\floatpagepagefraction{1}
+\def\textpagefraction{.001}
 
-\author{Atzin Cruz}
-\authorrunning{A. Cruz}
+\shorttitle{Nested LNN for Aerospace Edge Prognostics}
+\shortauthors{A. Cruz}
 
-\institute{Universidad Panamericana, Campus Bonaterra,
-Aguascalientes, Aguascalientes, Mexico}
+\title[mode=title]{Nested Liquid Neural Networks for Continuous Prognostics on Aerospace Edge Devices}
 
-\maketitle              % typeset the header of the contribution
+\author[1]{Atzin Cruz}
+\cormark[1]
+\ead{0252776@up.edu.mx}
 
-% ── abstract ─────────────────────────────────────────────────────────────────
+\affiliation[1]{organization={Universidad Panamericana, Campus Bonaterra},
+            city={Aguascalientes},
+            state={Aguascalientes},
+            country={Mexico}}
+
+\cortext[1]{Corresponding author}
+
+% --- abstract ---------------------------------------------------------------
 \begin{abstract}
 Turbofan engine health monitoring requires models that remain accurate under
 non-stationary fault signatures while fitting within the strict memory and
-latency budgets of aerospace embedded controllers.
-This paper introduces the \nested{} architecture, which combines
-Closed-form Continuous-time (CfC) cells~\cite{hasani2022cfc} arranged
-under a Neural Circuit Policy (NCP) sparse wiring~\cite{lechner2020ncp}
-with the Nested Learning framework~\cite{behrouz2025nested}.
-The central design decision is a \emph{Level-0 / Level-1 parameter split}:
-base thermodynamic weights reside in Flash (read-only), while time-constant
-parameters adapt online in SRAM, providing a structural safeguard against
-catastrophic forgetting.
-On the NASA C-MAPSS FD001 benchmark~\cite{saxena2008}, the \nested{} achieves
-near-zero Backward Transfer ($\bwt \approx 0.00$) after online adaptation, while
-LSTM, CNN-LSTM, and CfC baselines forget catastrophically.
-A cross-dataset study (five seeds each) confirms this guarantee holds on all
-four subsets, where baseline forgetting instead worsens---degrading by up to
-$\bwt = -56.6$ on the six-condition FD004 regime, on which naive fine-tuning blows
-the LSTM up to 76.0 cycles RMSE while the \nested{} holds at 34.4.
-Per-epoch tracking localises the onset of forgetting to the first 2--3
-fine-tuning epochs, and EWC, MIR, and HAT baselines all reduce but none
-eliminates it.
-A plasticity audit further shows that a Level-1 read-out head gives the frozen
-architecture genuine online plasticity---a $17\%$ reduction in anomaly-task
-RMSE---while keeping $\bwt \approx 0$, resolving the stability--plasticity
-trade-off rather than merely sitting at its stable extreme.
-Physical validation on an ESP32 microcontroller (\SI{240}{MHz}, \SI{520}{KB}
-SRAM) shows the \nested{} runs in \SI{8.7}{ms} with a \SI{3.5}{KB} INT8
-Flash footprint---10$\times$ faster and 16$\times$ smaller than the LSTM.
+latency budgets of aerospace embedded controllers. % [cite: 4, 987, 988]
+This paper introduces the \nested{} architecture, which combines Closed-form
+Continuous-time (CfC) cells arranged under a Neural Circuit Policy (NCP)
+sparse wiring with the Nested Learning framework. % [cite: 5, 988]
 
-\keywords{Liquid Neural Networks \and CfC \and NCP \and Nested Learning
-\and Remaining Useful Life \and Catastrophic Forgetting \and TinyML
-\and C-MAPSS \and PHM \and ESP32.}
+The central design decision is a \emph{Level-0 / Level-1 parameter split}. % [cite: 6, 989]
+Base thermodynamic weights reside in read-only Flash, while time-constant
+parameters and a bounded read-out head adapt online in SRAM. % [cite: 6, 10, 989, 993]
+This partition provides a structural guarantee against catastrophic forgetting. % [cite: 6, 989]
+
+On the NASA C-MAPSS FD001 benchmark, the \nested{} achieves near-zero Backward
+Transfer ($\bwt \approx 0.00$) after online adaptation, whereas LSTM, CNN-LSTM,
+and CfC baselines suffer from catastrophic forgetting. % [cite: 7, 990]
+A cross-dataset study confirms this structural safeguard holds across all four
+C-MAPSS subsets. % [cite: 8, 991]
+In contrast, baseline forgetting worsens on more complex tasks; on the
+six-condition FD004 regime, naive fine-tuning inflates the LSTM's error
+to 76.0 cycles RMSE, while the \nested{} remains stable at 34.4 cycles. % [cite: 8, 991]
+Furthermore, a plasticity audit demonstrates that the Level-1 read-out head
+grants the frozen architecture genuine online plasticity---yielding a $17\%$
+reduction in anomaly-task RMSE---while keeping the clean-task perturbation
+bounded by construction ($\bwt \approx 0$). % [cite: 10, 11, 993]
+
+Finally, physical validation on an ESP32 microcontroller (\SI{240}{MHz},
+\SI{520}{KB} SRAM) demonstrates that the \nested{} executes in \SI{8.7}{ms}
+with a \SI{3.5}{KB} INT8 Flash footprint, making it 10$\times$ faster and
+16$\times$ smaller than the LSTM baseline. % [cite: 12, 994]
+
 \end{abstract}
+
+% --- keywords (CAS uses the 'keywords' environment, separated by \sep) -------
+\begin{keywords}
+Liquid Neural Networks \sep CfC \sep NCP \sep Nested Learning \sep
+Remaining Useful Life \sep Catastrophic Forgetting \sep TinyML \sep
+C-MAPSS \sep PHM \sep ESP32
+\end{keywords}
+
+\maketitle
+
 
 % =============================================================
 \section{Introduction}
@@ -100,11 +111,9 @@ Flash footprint---10$\times$ faster and 16$\times$ smaller than the LSTM.
 Turbofan engines operate at thermodynamic extremes: combustion temperatures
 that exceed the melting point of blade alloys, centrifugal forces of
 tens of kilonewtons, and high-cycle fatigue accumulated over thousands of
-flight hours.
-Predictive maintenance---replacing scheduled overhauls with condition-based
+flight hours. Predictive maintenance---replacing scheduled overhauls with condition-based
 interventions---depends on accurate Remaining Useful Life (RUL) estimation
-directly from onboard sensor telemetry.
-As flight computers evolve toward autonomous health monitoring, this
+directly from onboard sensor telemetry. As flight computers evolve toward autonomous health monitoring, this
 estimation must run in real time on embedded hardware with tight power
 budgets and no continuous ground link.
 
@@ -122,49 +131,21 @@ simply does not have. The dilemma must therefore be resolved
 \emph{structurally}, at the level of which parameters are even permitted to
 change, rather than by a runtime penalty.
 
-Two structural limitations prevent current deep learning approaches from
-meeting this requirement end-to-end.
-First, recurrent models (LSTM, GRU, Transformer) are vulnerable to
-\emph{catastrophic forgetting}~\cite{goodfellow2015forgetting}: fine-tuning
-on new fault signatures degrades previously learned normal-operation
-dynamics, as shown quantitatively in \Cref{fig:rmse_comparison}.
-Second, large parameter counts (50k--65k for competitive LSTM variants)
-create Flash and SRAM footprints incompatible with single-chip embedded
-controllers in the 256--512\,KB SRAM class.
+Two structural limitations prevent current deep learning approaches from meeting this requirement end-to-end. First, recurrent models (LSTM, GRU, Transformer) are vulnerable to \emph{catastrophic forgetting}~\cite{goodfellow2015forgetting}: fine-tuning on new fault signatures degrades previously learned normal-operation dynamics, as shown quantitatively in \Cref{fig:rmse_comparison}. Second, large parameter counts (50k--65k for competitive LSTM variants) create Flash and SRAM footprints incompatible with single-chip embedded controllers in the 256--512\,KB SRAM class, rendering true on-device adaptation impossible without external memory.
 
-This work addresses both limitations with a single architectural design---the
-\nested{}, combining CfC cells under NCP sparse wiring with a Nested-Learning
-level split---and makes the following contributions, stated here with the exact
-figures and the precise scope of each claim.
+This work addresses both limitations with a single architectural design---the \nested{}. By combining CfC cells under NCP sparse wiring with a Nested-Learning level split, we deliberately trade unbounded offline parameter capacity for a strict, structurally guaranteed continual learning framework. The resulting architecture makes the following contributions:
 
 \begin{itemize}
-  \item \textbf{A structural near-zero-forgetting safeguard, and its bounds.}
-        The Level-0/Level-1 parameter split confines every adaptation gradient
-        to Level-1 ($\tau$ parameters and an SRAM read-out head) and never
-        updates Level-0 (base weights, Flash), making $\bwt \approx 0$ a
-        structural property rather than a regularisation outcome. We are explicit
-        about the bounds of this claim: the clean-task perturbation is bounded by
-        construction (at most $s|g|$ for the read-out head, \Cref{sec:bwtproof})
-        and is measured at $\bwt \approx 0$ across any Level-1 adaptation
-        trajectory, anomaly severity ($1.0\times$--$4.0\times$,
-        \Cref{sec:severity}), and dataset (FD001--FD004 and real-fault FEMTO,
-        \Cref{sec:robustness}); it is a statement about preserving the
-        \emph{original} task, not a bound on absolute accuracy or on plasticity,
-        both of which we audit separately and honestly.
-  \item \textbf{Plasticity without forgetting.} A bounded Level-1 read-out head
-        ($18$ parameters) gives the frozen architecture genuine online
-        plasticity---a $17\%$ reduction in anomaly-task RMSE---while keeping
-        $\bwt \approx 0$ (measured at $0.00$ to two decimals), resolving the
-        stability--plasticity dilemma rather than sitting at its stable extreme.
-        We analyse the bound in \Cref{sec:bwtproof}.
-  \item \textbf{A measured TinyML footprint, not a projected one.}
-        The \nested{} runs in \SI{8.7}{ms} on a physical ESP32-D0WD-V3
-        ($240$\,MHz, $520$\,KB SRAM) with a \SI{3.5}{KB} INT8 Flash
-        footprint---$10\times$ faster and $16\times$ smaller than the LSTM
-        baseline---and we additionally measure the latency, SRAM working-set,
-        and energy of executing the online Level-1 update \emph{on the device}
-        (\Cref{sec:updatecost}), closing the loop that prior simulation-only
-        TinyML PHM work leaves open.
+  \item \textbf{A structural near-zero-forgetting safeguard.} The Level-0/Level-1 parameter split confines every adaptation gradient to Level-1 ($\tau$ parameters and an SRAM read-out head) while keeping Level-0 base weights strictly frozen.
+  \begin{itemize}
+      \item \emph{The Bound:} The clean-task perturbation is structurally bounded (at most $s|g|$), yielding $\bwt \approx 0.00$ across all tested anomaly severities ($1.0\times$--$4.0\times$) and datasets (FD001--FD004, FEMTO).
+  \end{itemize}
+  \item \textbf{Genuine plasticity without forgetting.} A bounded Level-1 read-out head ($18$ parameters) grants the frozen architecture measurable online plasticity. It achieves a $17\%$ reduction in anomaly-task RMSE while preserving the $\bwt = 0.00$ guarantee to two decimal places, directly resolving the stability--plasticity dilemma.
+  \item \textbf{A measured, physical TinyML footprint.} Rather than relying on simulation estimates, we validate the \nested{} on a physical ESP32-D0WD-V3 (\SI{240}{MHz}, \SI{520}{KB} SRAM).
+  \begin{itemize}
+      \item \emph{Performance:} It executes in \SI{8.7}{ms} with a \SI{3.5}{KB} INT8 Flash footprint, making it 10$\times$ faster and 16$\times$ smaller than the LSTM baseline.
+      \item \emph{Adaptation:} We actively measure the latency, SRAM working-set, and energy of executing the online Level-1 update directly on the edge device (\Cref{sec:updatecost}).
+  \end{itemize}
 \end{itemize}
 
 % =============================================================
@@ -274,6 +255,24 @@ measured ESP32 latency \emph{and measured on-device update cost}
 (\Cref{sec:updatecost}), and (iii) able to adapt online (via the Level-1 read-out
 head) without compromising the near-zero-forgetting safeguard.
 
+\paragraph{Data-driven RUL in the reliability literature.}
+Within the reliability and system-safety community, data-driven RUL estimation
+has matured rapidly: deep CNN and LSTM regressors~\cite{li2018rul,wang2020rul}
+and attention/Transformer variants now dominate the C-MAPSS leaderboards, and
+recent surveys catalogue the field's rapid growth and its open
+problems~\cite{ferreira2022survey}. Two themes from this literature directly
+motivate our work. First, the community increasingly stresses that point RUL
+estimates are insufficient for safety-critical scheduling and that
+\emph{calibrated predictive uncertainty} is required to set maintenance
+thresholds at a stated confidence~\cite{kim2024uq}; we address this in
+\Cref{sec:uq}. Second, almost all of these models are trained once and deployed
+\emph{static}: the prospect of updating a fielded model online is rarely
+considered, because an uncontrolled update can silently corrupt a previously
+validated estimator---exactly the reliability hazard the \nested{}'s
+Level-0/Level-1 split is built to remove. To our knowledge this is the first PHM
+model to combine on-device online adaptation with a structural, auditable bound
+on how far that adaptation can move the certified RUL estimate.
+
 % =============================================================
 \section{The \nested{} Architecture}
 \label{sec:method}
@@ -303,18 +302,22 @@ Numerically integrating \Cref{eq:ltc} with Runge-Kutta solvers is
 computationally prohibitive on embedded hardware.
 CfC networks~\cite{hasani2022cfc} replace the ODE integrator with an
 analytic approximation:
+
+
 \begin{equation}
   h_{\text{new}}
   = h \cdot e^{-\Delta t / \tau}
-  + \underbrace{f(x,I)}_{\text{content}}
-    \cdot \bigl(1 - e^{-\Delta t / \tau}\bigr)
-    \cdot \underbrace{g(x,I)}_{\text{gate}},
+  + f(x,I) \cdot \bigl(1 - e^{-\Delta t / \tau}\bigr) \cdot g(x,I),
   \label{eq:cfc}
 \end{equation}
-where $\tau = \tau_{\min} + \mathrm{softplus}(W_\tau[x;I])$,
-$f = \tanh(W_f[x;I])$, and $g = \sigma(W_g[x;I])$.
+where $\tau = \tau_{\min} + \mathrm{softplus}(W_\tau[x;I])$ controls the time-scale,
+$f(x,I) = \tanh(W_f[x;I])$ is the input content, and $g(x,I) = \sigma(W_g[x;I])$ acts as the update gate.
+
+
 The closed-form update eliminates numerical solver overhead entirely,
 enabling real-time inference on microcontrollers.
+
+
 
 \paragraph{Neural Circuit Policy (NCP) sparsity.}
 NCP~\cite{lechner2020ncp} organises CfC neurons into a four-layer
@@ -521,6 +524,28 @@ is \emph{bounded by construction}, whereas every learned strategy of
 \section{Experimental Setup}
 \label{sec:setup}
 % =============================================================
+
+\Cref{fig:pipeline} gives an end-to-end overview of the experimental pipeline,
+from raw C-MAPSS telemetry through pre-processing and the two-phase training
+protocol to the Level-0/Level-1 deployment on the ESP32; the remainder of this
+section details each stage.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_pipeline}
+  \caption{End-to-end pipeline. \emph{Data} (top): raw 21-channel C-MAPSS
+    telemetry is pruned to $d{=}17$ informative sensors, Min--Max scaled with
+    statistics fit \emph{on the training split only} (no leakage), and cut into
+    length-$30$ windows with RUL clipped at $125$. \emph{Training} (middle):
+    Phase~1 pre-trains all parameters offline; the Level-0/Level-1 split then
+    freezes the certified base, and Phase~2 adapts only Level-1 online on the
+    anomaly stream by Delta Gradient Descent. \emph{Deployment} (bottom): the
+    frozen Level-0 base (CfC + NCP, INT8) lives in read-only Flash while the
+    SRAM-resident Level-1 $\tau$-pathway and read-out head adapt on-device,
+    exported as INT8 C headers to the ESP32 (\SI{8.7}{ms} inference,
+    \SI{21}{\micro s} update).}
+  \label{fig:pipeline}
+\end{figure}
 
 \subsection{Datasets: Synthetic and Real Distribution Shift}
 \label{sec:datasets}
@@ -860,6 +885,22 @@ baseline sits between the two extremes.
   \label{fig:multiseed_bwt}
 \end{figure}
 
+\paragraph{Statistical significance.}
+To make the seed-level evidence explicit we report $95\%$ confidence intervals
+(Student's $t$, $n=5$ seeds) on the FD001 Backward Transfer:
+$\bwt = -0.00 \pm 0.00$ for the \nested{}, versus $-13.57 \pm 2.55$ (LSTM),
+$-11.99 \pm 2.50$ (CfC), $-11.99 \pm 2.94$ (CNN-LSTM), and $-13.43 \pm 2.46$
+(HAT). The regularisation and replay baselines are not only worse in the mean but
+markedly less \emph{stable} across seeds---EWC spans $-5.37 \pm 12.43$ and MIR
+$-12.36 \pm 7.18$---whereas the \nested{} interval is a structural constant. A
+paired comparison across the shared seeds confirms the headline difference is
+significant: \nested{} versus LSTM gives a paired $t$-test $p = 1.2\times10^{-4}$
+(the Wilcoxon signed-rank test is at its $n{=}5$ floor, $p = 0.0625$, because
+every seed favours the \nested{} in the same direction). The $17\%$ plasticity
+gain of the Level-1 read-out head over the tau-only ablation
+(\Cref{sec:plasticity}) is likewise consistent across all five seeds
+($34.8\to28.9$ cycles; paired $t$-test $p = 4.7\times10^{-6}$).
+
 \subsection{The Stability End of the Trade-off: a Plasticity Audit}
 \label{sec:plasticity}
 
@@ -986,21 +1027,19 @@ deemed important to the original task.
   \caption{Continual-learning baselines on FD001 (5 seeds, LSTM backbone)
     versus the \nested{}. Only the \nested{} reaches $\bwt \approx 0$; among the
     learned strategies EWC is the strongest, and crucially MIR and HAT do
-    \emph{not} improve on it on this RUL-regression benchmark.
-    Score is the asymmetric C-MAPSS PHM score~\cite{saxena2008}
-    (lower is better); the \nested{}'s high value reflects its higher
-    absolute RMSE, not forgetting, and is unchanged after adaptation.}
+    \emph{not} improve on it on this continuous regression benchmark.
+    Score is the asymmetric C-MAPSS PHM score (lower is better).}
   \label{tab:cl_baselines}
-  \begin{tabular}{llcccc}
+  \begin{tabular}{llcccl}
     \toprule
-    Family & Method & RMSE$_\text{post}$ & BWT & Score$_\text{post}$ & Writable state \\
+    Family & Method & RMSE$_\text{post}$ & BWT & Score$_\text{post}$ & Memory Overhead \\
     \midrule
-    ---                 & Naive fine-tune & 27.6 & $-13.57$ & 1{,}374 & 0 \\
-    Regularisation      & EWC             & 19.4 & $-5.37$  & 1{,}021 & 442.5\,KB \\
-    Replay              & MIR             & 26.4 & $-12.36$ & 2{,}352 & buffer (2{,}000 windows) \\
-    Param.\ isolation   & HAT             & 27.5 & $-13.43$ & 1{,}446 & per-unit masks \\
+    ---                 & Naive fine-tune & 27.6 & $-13.57$ & 1{,}374 & $\approx 0$\,KB \\
+    Regularisation      & EWC             & 19.4 & $-5.37$  & 1{,}021 & $\approx 442.5$\,KB \\
+    Replay              & MIR             & 26.4 & $-12.36$ & 2{,}352 & $\approx 4.0$\,MB (buffer) \\
+    Param.\ isolation   & HAT             & 27.5 & $-13.43$ & 1{,}446 & $\approx 220.0$\,KB (masks) \\
     \midrule
-    Structural (ours)   & \nested{}       & 54.7 & $\mathbf{0.00}$ & 19{,}570 & 835\,values \\
+    Structural (ours)   & \nested{}       & 54.7 & $\mathbf{0.00}$ & 19{,}570 & $\mathbf{\approx 3.3}$\,\textbf{KB} (835 params) \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -1288,6 +1327,75 @@ baselines are an order of magnitude larger and fit it better. The contribution
 of this experiment is not bearing-RUL accuracy but the demonstration that the
 \emph{near-zero-forgetting safeguard holds on a real, non-synthetic fault}---directly
 addressing the concern that the in-flight anomaly is simulated.
+
+% =============================================================
+\subsection{Calibrated Predictive Intervals}
+\label{sec:uq}
+
+A reliability-grade prognostic must report not a point RUL but a \emph{calibrated
+predictive interval}, so that maintenance can be scheduled at a stated
+confidence~\cite{kim2024uq}. A central advantage of the Level-0/Level-1 split is
+that this uncertainty machinery can be added \emph{entirely at Level-1}, leaving
+the certified Level-0 base---and therefore the near-zero-forgetting
+safeguard---untouched. We equip the SRAM-resident read-out head with a
+heteroscedastic output $(\mu,\log\sigma^2)$ trained by the Gaussian negative
+log-likelihood, capturing aleatory (sensor-noise) uncertainty; an $M{=}5$
+ensemble of such heads on the \emph{shared frozen base} adds the epistemic term,
+with total predictive variance combined by the law of total variance. Following
+standard practice we recalibrate the predictive variance by a single scalar
+fitted on the validation set, then evaluate on the held-out test set and the
+anomaly stream. We report the Prediction Interval Coverage Probability (PICP, the
+fraction of true RUL values inside the nominal $90\%$ interval), the Mean
+Prediction Interval Width (MPIW), and the calibration mean-absolute-error
+(cal-MAE) of the full reliability curve against an end-to-end heteroscedastic
+LSTM ensemble.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Calibrated $90\%$ predictive intervals on FD001 (5 heads), after
+    validation-set variance recalibration. PICP near $0.90$ indicates correct
+    coverage; cal-MAE is the mean $|$empirical$-$nominal$|$ over the whole
+    reliability curve (lower is better). The \nested{} adds the entire UQ
+    pathway at Level-1 with the certified base frozen, and is the
+    \emph{better-calibrated} of the two on both the clean and the shifted set.}
+  \label{tab:uq}
+  \begin{tabular}{lcccc}
+    \toprule
+    & \multicolumn{2}{c}{Clean test} & \multicolumn{2}{c}{Anomaly stream} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Model & PICP$_{90}$ & cal-MAE & PICP$_{90}$ & cal-MAE \\
+    \midrule
+    \nested{} (L1 ensemble) & $0.95$ & $\mathbf{0.094}$ & $1.00$ & $\mathbf{0.066}$ \\
+    LSTM ensemble           & $1.00$ & $0.163$          & $0.97$ & $0.077$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\Cref{fig:uq,tab:uq} report the result. After recalibration both models reach
+near-nominal $90\%$ coverage, but across the \emph{whole} reliability curve the
+\nested{} is the better-calibrated estimator---cal-MAE $0.094$ versus $0.163$ on
+the clean test set, and $0.066$ versus $0.077$ on the anomaly stream---despite
+carrying its entire uncertainty pathway in the small Level-1 head rather than
+across a full network. The intervals are admittedly wide (clean
+MPIW${\approx}211$ cycles), an honest consequence of the capacity-limited frozen
+base: width tracks point accuracy, and the same NCP-width knob that closes the
+accuracy gap (\Cref{sec:capacity}) narrows the intervals. The two findings that
+matter for a reliability audience are that (i) the architecture yields
+\emph{calibrated} intervals that remain calibrated under the anomaly shift, and
+(ii) it does so without modifying the certified Level-0 base, so the
+$\bwt\approx0$ safeguard and the predictive-interval machinery coexist by
+construction.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig_uq}
+  \caption{Reliability diagrams (empirical vs.\ nominal coverage) after
+    validation-set recalibration. \emph{(a)} Clean test set; \emph{(b)} anomaly
+    stream. The \nested{} Level-1 ensemble (blue) tracks the ideal diagonal more
+    closely than the heteroscedastic LSTM ensemble (red) on both, with the lower
+    calibration error reported in the legend.}
+  \label{fig:uq}
+\end{figure}
 
 % =============================================================
 \subsection{Model Efficiency}
@@ -1611,6 +1719,39 @@ why we flag the out-of-distribution trigger and a drift-rate study as the primar
 plasticity-side future work; the stability side, by contrast, needs no such
 qualification beyond the $s|g|$ bound.
 
+\subsection{From Backward Transfer to a Maintenance Consequence}
+\label{sec:maintenance}
+
+Backward Transfer is an abstract continual-learning metric; for a reliability
+audience it is worth translating the $\bwt\approx 0$ safeguard into the
+maintenance decision it protects. The relevant currency is the asymmetric
+C-MAPSS PHM Score (\Cref{eq:phmscore}), which by design penalises \emph{late}
+predictions---those that overestimate remaining life---far more steeply than
+early ones, precisely because a late RUL estimate is a \emph{missed detection}:
+the component is removed (or fails) after the model said it was healthy. An early
+estimate, by contrast, costs only an \emph{unnecessary removal}.
+
+This asymmetry is exactly what catastrophic forgetting attacks. When the LSTM is
+fine-tuned on the in-flight anomaly its clean-task RMSE degrades from $13.5$ to
+$27.6$ cycles (\Cref{tab:cl_baselines}), and crucially this degradation is not
+symmetric noise: the forgotten model drifts toward \emph{overestimating} RUL on
+the original regime, driving its post-adaptation PHM Score to $1{,}374$ (and the
+replay baseline MIR to $2{,}352$). In operational terms, a single online
+adaptation episode silently shifts the fleet's RUL estimates into the
+missed-detection half of the score---the safety-relevant failure mode---without
+any external signal that the certified model has changed. The \nested{} removes
+this hazard at its source: because Level-0 is never written, the clean-task PHM
+Score is \emph{identical} before and after adaptation
+(Score$_\text{base}=$Score$_\text{post}$), so no adaptation episode can move a
+single engine from the early-prediction (safe, conservative) side of the score to
+the late-prediction (missed-detection) side. The \nested{}'s own Score is high in
+absolute terms ($19{,}570$) because of its larger offline RMSE, not because of
+forgetting---and that offline gap is the tunable capacity knob of
+\Cref{sec:capacity}, whereas the missed-detection hazard the baselines introduce
+is structural and unbounded. For a maintenance planner the distinction is the
+whole point: a conservative-but-stable estimator can be scheduled around; an
+estimator that can silently become optimistic after a field update cannot.
+
 \subsection{Implications for DO-178C Certification}
 
 We note that the Level-0 / Level-1 split \emph{may facilitate} avionics
@@ -1709,15 +1850,26 @@ memory, latency, and certification constraints, without dependence on
 ground infrastructure and without compromising the integrity of the
 pre-certified engine physics model.
 
-\begin{credits}
-\subsubsection{\ackname}
+\section*{Acknowledgements}
 The author thanks the NASA Ames Prognostics Center of Excellence for
 providing the C-MAPSS dataset.
 
-\subsubsection{\discintname}
+\section*{Declaration of competing interest}
 The author has no competing interests to declare that are relevant to the
 content of this article.
-\end{credits}
+
+\section*{CRediT authorship contribution statement}
+\textbf{Atzin Cruz:} Conceptualization, Methodology, Software, Validation,
+Formal analysis, Investigation, Data curation, Writing -- original draft,
+Writing -- review \& editing, Visualization.
+
+\section*{Data availability}
+The NASA C-MAPSS dataset~\cite{saxena2008} and the FEMTO/PRONOSTIA bearing
+dataset~\cite{ruldatasets} are publicly available from their respective
+repositories. All source code (model, training, continual-learning baselines,
+the uncertainty-quantification and ESP32 firmware) used to produce the results
+in this paper is openly available at
+\url{https://github.com/AtzinCruz/Nested-Liquid-Neural-Networks-for-Continuous-Prognostics-on-Aerospace-Edge-Devices}.
 
 % =============================================================
 \appendix
@@ -1755,7 +1907,10 @@ component by tracing from the LSTM baseline through the level-separated
 \end{table}
 
 % ---- Bibliography ----
-% BibTeX users should specify bibliography style 'splncs04'.
+% Manual numbered list, compatible with [numbers]{natbib} (gives [1], [2], ...).
+% To switch to BibTeX later, replace this block with:
+%   \bibliographystyle{model1-num-names}
+%   \bibliography{your-refs}
 \begin{thebibliography}{10}
 
 \bibitem{hasani2021liquid}
@@ -1891,6 +2046,33 @@ Lee, C., Zame, W.R., Yoon, J., van der Schaar, M.:
 DeepHit: A deep learning approach to survival analysis with competing risks.
 In: Proceedings of the AAAI Conference on Artificial Intelligence,
 vol.~32, pp. 2314--2321 (2018)
+
+% --- RESS / reliability-literature references (added for the major revision) ---
+% VERIFY page numbers / venue before camera-ready.
+\bibitem{li2018rul}
+Li, X., Ding, Q., Sun, J.-Q.:
+Remaining useful life estimation in prognostics using deep convolution neural
+networks.
+Reliability Engineering \& System Safety \textbf{172}, 1--11 (2018)
+
+\bibitem{wang2020rul}
+Wang, B., Lei, Y., Li, N., Li, N.:
+A hybrid prognostics approach for estimating remaining useful life of rolling
+element bearings.
+IEEE Transactions on Reliability \textbf{69}(1), 401--412 (2020)
+
+\bibitem{ferreira2022survey}
+Ferreira, C., Gon\c{c}alves, G.:
+Remaining useful life prediction and challenges: A literature review on the
+use of machine learning methods.
+Journal of Manufacturing Systems \textbf{63}, 550--562 (2022)
+
+\bibitem{kim2024uq}
+Nemani, V., Biggio, L., Huan, X., Hu, Z., Fink, O., Tran, A., Wang, Y., Du, X.,
+Zhang, X., Hu, C.:
+Uncertainty quantification in machine learning for engineering design and
+health prognostics: A tutorial.
+Mechanical Systems and Signal Processing \textbf{205}, 110796 (2023)
 
 \end{thebibliography}
 

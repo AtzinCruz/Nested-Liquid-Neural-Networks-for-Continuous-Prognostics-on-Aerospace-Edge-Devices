@@ -1,0 +1,71 @@
+% Standalone pipeline figure for the Nested LNN paper.
+% Compile:  pdflatex fig_pipeline.tex   ->  fig_pipeline.pdf
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\begin{document}
+\begin{tikzpicture}[
+  font=\small,
+  >=Stealth,
+  node distance=6mm and 9mm,
+  data/.style   ={rectangle, rounded corners=2pt, draw=black!70, fill=blue!6,
+                  minimum height=9mm, text width=24mm, align=center, inner sep=3pt},
+  proc/.style   ={rectangle, rounded corners=2pt, draw=black!70, fill=gray!8,
+                  minimum height=9mm, text width=26mm, align=center, inner sep=3pt},
+  l0/.style     ={rectangle, rounded corners=2pt, draw=red!60!black, fill=red!7,
+                  minimum height=9mm, text width=30mm, align=center, inner sep=3pt},
+  l1/.style     ={rectangle, rounded corners=2pt, draw=green!45!black, fill=green!8,
+                  minimum height=9mm, text width=30mm, align=center, inner sep=3pt},
+  hw/.style     ={rectangle, rounded corners=2pt, draw=black!70, fill=orange!10,
+                  minimum height=9mm, text width=26mm, align=center, inner sep=3pt},
+  arr/.style    ={->, thick, draw=black!65},
+]
+
+% ---- Row 1: data preparation ------------------------------------------------
+\node[data] (raw) {Raw C-MAPSS\\ telemetry\\ \scriptsize 21 channels/cycle};
+\node[proc, right=of raw] (prune) {Channel pruning\\ \scriptsize drop 7 near-constant\\ $\to d{=}17$};
+\node[proc, right=of prune] (norm) {Min--Max scaling\\ \scriptsize \emph{fit on train only}\\ (no leakage)};
+\node[proc, right=of norm] (win) {Sliding window\\ \scriptsize $W{=}30$, RUL clip 125\\ $(N,30,17)$};
+
+\draw[arr] (raw) -- (prune);
+\draw[arr] (prune) -- (norm);
+\draw[arr] (norm) -- (win);
+
+% ---- Row 2: training phases -------------------------------------------------
+\node[proc, below=14mm of raw, xshift=8mm] (p1) {\textbf{Phase 1}\\ Offline pre-training\\ \scriptsize Adam, 50 ep, all params};
+\node[proc, right=14mm of p1] (split) {Level-0 / Level-1\\ \textbf{split}\\ \scriptsize freeze Level-0};
+\node[proc, right=14mm of split] (p2) {\textbf{Phase 2}\\ Online adaptation\\ \scriptsize anomaly stream, DGD};
+
+\draw[arr] (win.south) |- (p1.north);
+\draw[arr] (p1) -- (split);
+\draw[arr] (split) -- (p2);
+
+% ---- Row 3: the two parameter levels + export -------------------------------
+\node[l0, below=12mm of split, xshift=-20mm] (lvl0)
+  {\textbf{Level-0} (Flash, frozen)\\ \scriptsize CfC + NCP base weights\\ INT8, read-only};
+\node[l1, right=10mm of lvl0] (lvl1)
+  {\textbf{Level-1} (SRAM, online)\\ \scriptsize $\tau$ pathway + read-out head\\ updated by DGD};
+\node[hw, right=10mm of lvl1] (esp) {ESP32-D0WD-V3\\ \scriptsize 8.7\,ms inference\\ +21\,$\mu$s update};
+
+\draw[arr] (split.south) -- ++(0,-6mm) -| (lvl0.north);
+\draw[arr] (split.south) -- ++(0,-6mm) -| (lvl1.north);
+\draw[arr, dashed] (p2.south) -- ++(0,-3mm) -| (lvl1.north);
+\draw[arr] (lvl0) -- (lvl1);
+\draw[arr] (lvl1) -- (esp);
+
+% INT8 export label
+\node[font=\scriptsize, above=0.5mm of esp] {INT8 C headers};
+
+% ---- background bands -------------------------------------------------------
+\begin{scope}[on background layer]
+  \node[fit=(raw)(win), draw=blue!30, dashed, rounded corners,
+        inner sep=4pt, label={[blue!50!black,font=\scriptsize]above:Data pipeline}] {};
+  \node[fit=(p1)(p2), draw=gray!40, dashed, rounded corners,
+        inner sep=4pt, label={[black!60,font=\scriptsize]above:Two-phase training}] {};
+  \node[fit=(lvl0)(esp), draw=orange!40, dashed, rounded corners,
+        inner sep=4pt, label={[orange!50!black,font=\scriptsize]below:Deployment (certified base + adaptive head)}] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

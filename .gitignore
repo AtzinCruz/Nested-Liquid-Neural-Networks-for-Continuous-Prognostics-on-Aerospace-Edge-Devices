@@ -27,3 +27,8 @@ data/cmapss/
 # ── OS / editor ──────────────────────────────────────────
 .DS_Store
 *.swp
+
+# CAS build artifact + transient locks
+*.abs
+.claude/scheduled_tasks.lock
+.claude/
