@@ -237,7 +237,7 @@ reporting FD001 RMSE in the $13$--$16$ cycle range, and deep CNN
 architectures~\cite{babu2016cnn} reach comparable accuracy with feed-forward
 inference; more recent attention- and Transformer-based models push FD001 RMSE
 toward $12$ cycles at the cost of substantially larger parameter counts. Our
-LSTM and CNN-LSTM baselines (FD001 RMSE $13.5$ and $14.5$) sit squarely in this
+LSTM and CNN-LSTM baselines (FD001 RMSE $13.5$ and $14.1$) sit squarely in this
 competitive band, so the \nested{}'s offline gap is measured against strong, not
 strawman, prior art---the gap is a deliberate capacity trade for the structural
 forgetting safeguard, which none of these models provide, and the width sweep of
@@ -406,7 +406,11 @@ LSTM and CNN-LSTM represent the standard PHM literature baselines.
 \begin{table}[htbp]
   \centering
   \caption{Architecture comparison. The \nested{} is the only model
-    with the Level-0/Level-1 parameter split.}
+    with the Level-0/Level-1 parameter split. INT8 footprints are those of
+    the exported deployment artifact: for the \nested{} it serialises
+    $3{,}538$ values ($2{,}978$ Level-0 weights plus $560$ NCP sparsity-mask
+    entries), while the 18-parameter Level-1 head resides in SRAM in FP32
+    and is not part of the Flash image.}
   \label{tab:architecture}
   \begin{tabular}{lrrrr}
     \toprule
@@ -525,6 +529,23 @@ worst-case clean-task perturbation at design time by choosing $s$ and clipping
 $g$. The safeguard is thus \emph{controllable by construction}: $s=0$ recovers
 the frozen output, and any $s>0$ trades a bounded, auditable clean-task
 exposure for online plasticity.
+
+\paragraph{The dual-pathway output and how BWT is measured.}
+The two mechanisms above make the \nested{} output \emph{dual-pathway} at
+inference: the frozen Level-0 prediction $\hat{y}_0$ is available with the head
+disengaged (\Cref{eq:head_zero} with $g$ zeroed at read-out), and the
+anomaly-facing prediction $\hat{y} = \hat{y}_0 + r$ engages the head. Throughout
+this paper, clean-task metrics---and therefore every reported $\bwt$---are
+evaluated on the certified Level-0 pathway, while the anomaly-task metrics of
+\Cref{sec:plasticity} engage the head; this mirrors the deployed arrangement, in
+which the certified output remains auditable regardless of the head's state.
+The $s|g|$ bound then quantifies the residual exposure if the head is instead
+left engaged on the clean task. It is not vacuous in practice: in the adapted
+FD001 checkpoint the gate reaches $|g| = 0.048$, so the worst-case per-sample
+clean-output shift is $s|g| \le 1.9$ cycles ($1.5\%$ of the $125$-cycle RUL
+clip)---an order of magnitude below the $11$--$17$-cycle clean-task degradations
+the fine-tuned baselines actually incur (\Cref{tab:results}), and, unlike them,
+capped a priori.
 
 \paragraph{Why this differs from a partial freeze.}
 An ad-hoc ``freeze the backbone, adapt the head'' baseline (\Cref{tab:fairness})
@@ -656,18 +677,30 @@ forgetting safeguard on the \emph{real}, physically-measured run-to-failure
 faults of the FEMTO/PRONOSTIA bearing dataset, confirming the result is not an
 artefact of the synthetic C-MAPSS perturbation.
 
+Two Phase-2 configurations are used, and we state explicitly which results
+each produced.
 \begin{itemize}
-  \item \textbf{\nested{}:}
-        Level-0 frozen (Flash, read-only).
-        Only Level-1 parameters $\tau$ are updated;
-        5 epochs, $\mathrm{lr} = 5 \times 10^{-4}$.
-  \item \textbf{LSTM / CNN-LSTM / CfC:}
-        All weights updated via full fine-tuning;
-        10 epochs, $\mathrm{lr} = 5 \times 10^{-4}$.
+  \item \textbf{Headline before/after comparison (\Cref{tab:results}):}
+        \nested{} with Level-0 frozen (Flash, read-only) and only the Level-1
+        set updated by DGD, 5 epochs, $\mathrm{lr} = 5 \times 10^{-4}$;
+        LSTM / CNN-LSTM / CfC fully fine-tuned, 10 epochs,
+        $\mathrm{lr} = 5 \times 10^{-4}$.
+  \item \textbf{Multi-seed dynamics suite (5 seeds; all onset, plasticity,
+        severity, continual-learning-baseline and cross-dataset results):}
+        12 Phase-2 epochs for every model. Baselines and the \emph{tau-only}
+        \nested{} ablation use $\mathrm{lr} = 5 \times 10^{-4}$; the \nested{}
+        with the Level-1 read-out head uses $\mathrm{lr} = 2 \times 10^{-3}$
+        (DGD, $\gamma = 0.1$), the higher rate the zero-initialised gated head
+        requires (\Cref{sec:arch}).
 \end{itemize}
 
 After Phase 2, all models are re-evaluated on the original clean
 C-MAPSS test set to measure forgetting.
+For the \nested{} this clean-task evaluation reads the certified Level-0
+pathway with the read-out head disengaged, matching the dual-pathway deployment
+described in \Cref{sec:bwtproof}; the anomaly-task metrics of
+\Cref{sec:plasticity} engage the head. The residual clean-task exposure of an
+engaged head is bounded by $s|g|$ and quantified there.
 
 \subsection{Evaluation Metrics}
 
@@ -766,7 +799,7 @@ parameter-constrained regime imposed by NCP sparsity.
 (post) Phase 2 adaptation.
 The LSTM achieves the best offline RMSE (13.48 cycles, $\Rtwo = 0.887$),
 followed closely by CfC (13.69, $\Rtwo = 0.883$) and CNN-LSTM
-(14.45, $\Rtwo = 0.870$).
+(14.14, $\Rtwo = 0.875$).
 The \nested{} records 54.67 cycles ($\Rtwo = -0.861$) offline,
 reflecting the 19$\times$ parameter disadvantage relative to the LSTM.
 
@@ -790,7 +823,7 @@ reflecting the 19$\times$ parameter disadvantage relative to the LSTM.
     \nested{}  & 54.67 & \textbf{54.67} & $-0.861$ & $-0.861$ & $\mathbf{0.00}$ & No  \\
     CfC        & 13.69 & 30.28          & $0.883$  & $0.429$  & $-16.59$        & Yes \\
     LSTM       & \textbf{13.48} & 26.88 & $\mathbf{0.887}$ & $0.550$ & $-13.39$ & Yes \\
-    CNN-LSTM   & 14.45 & 24.71          & $0.870$  & $0.620$  & $-11.46$        & Yes \\
+    CNN-LSTM   & 14.14 & 25.60          & $0.875$  & $0.592$  & $-11.46$        & Yes \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -802,7 +835,7 @@ and after online adaptation.
 All three baselines suffer significant RMSE degradation:
 LSTM $13.48 \to 26.88$ (+99\,\%),
 CfC $13.69 \to 30.28$ (+121\,\%),
-CNN-LSTM $14.45 \to 24.71$ (+71\,\%).
+CNN-LSTM $14.14 \to 25.60$ (+81\,\%).
 The \nested{} records essentially unchanged performance before and after
 adaptation (54.67 $\to$ 54.67 to two decimals), giving $\bwt \approx 0$.
 
@@ -918,6 +951,8 @@ every seed favours the \nested{} in the same direction). The $17\%$ plasticity
 gain of the Level-1 read-out head over the tau-only ablation
 (\Cref{sec:plasticity}) is likewise consistent across all five seeds
 ($34.8\to28.9$ cycles; paired $t$-test $p = 4.7\times10^{-6}$).
+All figures in this paragraph are reproducible from the archived per-seed
+results with \texttt{scripts/run\_stats.py} in the accompanying repository.
 
 \subsection{The Stability End of the Trade-off: a Plasticity Audit}
 \label{sec:plasticity}
@@ -936,9 +971,11 @@ We audit this honestly by tracking performance on the \emph{anomaly task}
     fault (high plasticity) at the cost of forgetting, while the \nested{} with
     the Level-1 read-out head also reduces anomaly RMSE ($34.8\to28.9$, $17\%$);
     the \emph{tau-only} ablation stays flat.
-    \emph{(b)} Clean-task RMSE: only the \nested{} retains the original task
-    ($\bwt \approx 0$), and the read-out head leaves this clean-task curve
-    essentially unchanged while supplying the plasticity in (a).}
+    \emph{(b)} Clean-task RMSE, evaluated on the certified Level-0 pathway
+    (head disengaged, \Cref{sec:bwtproof}): only the \nested{} retains the
+    original task ($\bwt \approx 0$) while the head supplies the plasticity
+    in (a); an engaged head could shift this curve by at most
+    $s|g| \le 1.9$ cycles.}
   \label{fig:plasticity_stability}
 \end{figure}
 
@@ -975,8 +1012,11 @@ leaves the Level-0 Flash backbone untouched.
 The effect is the resolution this audit set out to find.
 With the read-out head (FD001, 5 seeds, Phase-2 lr $=2\times10^{-3}$) the
 anomaly-task RMSE drops from 34.8 to 28.9 cycles --- a \textbf{17\,\% online
-improvement on the new fault} --- while the clean-task RMSE is essentially
-unchanged and $\bwt$ remains $\approx0.00$ (to two decimals).
+improvement on the new fault} --- while the certified clean-task pathway is by
+construction unperturbed and $\bwt$ remains $\approx0.00$ (to two decimals);
+the adapted gate itself stays small ($|g| = 0.048$ in the FD001 checkpoint),
+so even the head-engaged clean output is within $s|g| \le 1.9$ cycles of the
+certified one (\Cref{sec:bwtproof}).
 The \emph{tau-only} ablation in the same protocol stays flat
 ($0\,\%$ plasticity, \Cref{fig:plasticity_stability}), isolating the read-out
 head as the sole cause of the gain.
@@ -989,8 +1029,11 @@ safeguard --- the combination no regularisation- or replay-based baseline in
 \label{sec:severity}
 
 \Cref{fig:severity_sweep} sweeps the anomaly severity (sensor amplification
-factor) from $1.0\times$ (no anomaly) to $4.0\times$ and re-runs the full
-Phase-2 protocol at each level.
+factor) from $1.0\times$ to $4.0\times$ and re-runs the full
+Phase-2 protocol at each level. Note that $1.0\times$ disables only the
+amplification: the additive sensor noise and the $30\%$ RUL compression of the
+anomaly operator (\Cref{sec:protocol}) still apply, so even the mildest setting
+is a genuine distribution shift.
 
 \begin{figure}[htbp]
   \centering
@@ -1010,8 +1053,8 @@ The \nested{} BWT remains $\approx0$ across the entire sweep --- the near-zero
 safeguard is independent of how severe the in-flight anomaly is, a property no
 regularisation-based method can offer.
 Notably, the EWC baseline is most effective at moderate severity
-($2\times$, $\bwt = -0.78$) but its protection erodes as the anomaly intensifies
-($4\times$, $\bwt = -3.36$): the fixed Fisher penalty is increasingly overpowered
+($2\times$, $\bwt = -1.13$) but its protection erodes as the anomaly intensifies
+($4\times$, $\bwt = -3.72$): the fixed Fisher penalty is increasingly overpowered
 by the larger task-loss gradients of a more extreme distribution shift,
 illustrating exactly the failure mode that a \emph{structural} mask avoids.
 
@@ -1820,8 +1863,9 @@ Level-0 weights, stored in Flash and frozen at runtime, constitute
 a deterministic, auditable artifact---equivalent to a lookup table in
 traditional engine control software---whose verification evidence is
 established once, offline, and is not invalidated by operation.
-Level-1 adaptation touches only the $\tau$ parameters (12\,bytes for
-the current configuration), confining the runtime-mutable state to a small,
+Level-1 adaptation touches only the SRAM-resident adaptable set---the
+$\tau$-pathway plus the bounded read-out head, $51$ FP32 values ($204$\,bytes)
+in the deployed firmware of \Cref{sec:updatecost}---confining the runtime-mutable state to a small,
 bounded change set that is far more amenable to the data-coupling and
 control-coupling analysis the standard expects than full-network adaptation.
 In contrast, the LSTM's full fine-tuning modifies all 56{,}641
@@ -1906,17 +1950,19 @@ ground infrastructure and without compromising the integrity of the
 pre-certified engine physics model.
 
 \section*{Acknowledgements}
-The author thanks the NASA Ames Prognostics Center of Excellence for
+The authors thank the NASA Ames Prognostics Center of Excellence for
 providing the C-MAPSS dataset.
 
 \section*{Declaration of competing interest}
-The author has no competing interests to declare that are relevant to the
+The authors have no competing interests to declare that are relevant to the
 content of this article.
 
 \section*{CRediT authorship contribution statement}
 \textbf{Atzin Cruz:} Conceptualization, Methodology, Software, Validation,
 Formal analysis, Investigation, Data curation, Writing -- original draft,
 Writing -- review \& editing, Visualization.
+\textbf{Ricardo Espinosa:} Supervision, Writing -- review \& editing,
+Project administration.
 
 \section*{Data availability}
 The NASA C-MAPSS dataset~\cite{saxena2008} and the FEMTO/PRONOSTIA bearing
