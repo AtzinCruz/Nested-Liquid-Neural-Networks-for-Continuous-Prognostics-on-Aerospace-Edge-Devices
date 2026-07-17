@@ -6,13 +6,14 @@ Architecture:
 
 Parameter levels (the structural guarantee against catastrophic forgetting):
 
-    Level-0  : All synaptic weights (NCP projections, CfC W_f, W_gate).
+    Level-0  : All synaptic weights (NCP projections, CfC W_f, W_gate, W_tau).
                Update rate f0 -> 0 during Phase 2.
                Mapped to Flash on the MCU (read-only during flight).
 
-    Level-1  : Time-constant parameters (CfC W_tau, b_tau) plus a global
-               adaptive tau-scale vector that re-weights inputs to the CfC
-               cell during online adaptation.
+    Level-1  : The adaptive tau-correction (tau_scale, tau_delta) that
+               re-weights inputs to the CfC cell during online adaptation,
+               plus the bounded read-out head -- the 51-value SRAM set the
+               deployed firmware adapts.
                Update rate f1 > 0 during Phase 2.
                Mapped to SRAM on the MCU (read/write).
 
@@ -46,6 +47,7 @@ class NestedLNN(nn.Module):
         tau_min: float = 0.01,
         tau_max: float = 10.0,
         level1_head: bool = True,
+        output_scale: float = 125.0,
     ) -> None:
         super().__init__()
         self.input_size = input_size
@@ -64,6 +66,13 @@ class NestedLNN(nn.Module):
         self.command_to_motor = NCPWiring(
             command_size, output_size, sparsity=sparsity, seed=2
         )
+        # Constant output scale (= the RUL clip, in cycles). The CfC hidden
+        # state is bounded to (-1, 1), so an unscaled sparse motor read-out
+        # must grow weights of magnitude ~RUL_CLIP/|h| to span the label range
+        # while Adam's weight decay pulls them back -- a conditioning artifact
+        # that costs ~4x test RMSE. Scaling the Level-0 output by the RUL clip
+        # keeps the motor weights at O(1). Not trained; adds no parameters.
+        self.register_buffer("output_scale", torch.tensor(float(output_scale)))
 
         # --- Level-1 adaptive scaling ----------------------------------
         # A small learnable vector that re-weights inputs during in-flight
@@ -106,22 +115,27 @@ class NestedLNN(nn.Module):
     # Level partitioning
     # ------------------------------------------------------------------
     def level0_parameters(self) -> Iterable[nn.Parameter]:
-        """Spatial synaptic weights. Frozen during Phase 2 (Flash-resident)."""
+        """The frozen certified base (Flash-resident): every parameter of the
+        clean-pathway forward map, including all three CfC kernels
+        (W_f, W_gate, W_tau)."""
         for p in self.sensory_to_inter.parameters():
             yield p
-        # CfC spatial weights: W_f and W_gate (not W_tau).
-        for name, p in self.cfc.named_parameters():
-            if "W_tau" not in name:
-                yield p
+        for p in self.cfc.parameters():
+            yield p
         for p in self.command_to_motor.parameters():
             yield p
 
     def level1_parameters(self) -> Iterable[nn.Parameter]:
-        """Temporal time-constant parameters. Adapted in-flight (SRAM-resident)."""
-        # CfC W_tau (weight + bias) -- the tau projection itself.
-        for name, p in self.cfc.named_parameters():
-            if "W_tau" in name:
-                yield p
+        """The in-flight adaptable set (SRAM-resident): tau_scale, tau_delta,
+        and the read-out head -- the 51-value set the deployed firmware adapts.
+
+        The CfC W_tau projection is deliberately NOT Level-1: it feeds the
+        clean (adapt_tau=False) pathway too, so adapting it would let anomaly
+        gradients drift the certified clean-task output (measured at up to
+        ~1.5 cycles clean-RMSE shift at mild anomaly severity). Keeping it
+        frozen makes the clean pathway bit-identical across any Phase-2
+        trajectory, which is the structural BWT=0 guarantee.
+        """
         yield self.tau_scale
         yield self.tau_delta
         # Level-1 read-out head + its scalar gate (SRAM-resident).
@@ -158,7 +172,7 @@ class NestedLNN(nn.Module):
                 x_t = x_t * tau_corr
             h = self.cfc(x_t, h, delta_t=delta_t)
 
-        out = self.command_to_motor(h).squeeze(-1)
+        out = self.output_scale * self.command_to_motor(h).squeeze(-1)
 
         if adapt_tau and self.use_level1_head:
             # Level-1 residual read-out: a small SRAM-resident correction read

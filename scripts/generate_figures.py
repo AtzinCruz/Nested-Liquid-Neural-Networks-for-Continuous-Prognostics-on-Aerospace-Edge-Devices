@@ -1,5 +1,5 @@
 """
-Generate all paper figures from summary.json and save to paper/figures/.
+Generate all paper figures from summary.json and save to paper_overleaf/figures/.
 """
 import json
 import numpy as np
@@ -11,7 +11,7 @@ from matplotlib.gridspec import GridSpec
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT  = ROOT / "paper" / "figures"
+OUT  = ROOT / "paper_overleaf" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 with open(ROOT / "runs" / "FD001" / "summary.json") as f:
@@ -63,12 +63,12 @@ ax1.set_xlabel("Epoch"); ax1.set_ylabel("Validation RMSE (cycles)")
 ax1.set_title("(a) All Models — Full Scale")
 ax1.legend(framealpha=0.8); ax1.set_xlim(1, 50)
 
-# right: baselines only (zoomed)
-for m, lbl, c in zip(MODELS[1:], LABELS[1:], COLORS[1:]):
+# right: all models, zoomed into the competitive band
+for m, lbl, c in zip(MODELS, LABELS, COLORS):
     rmse = S[m]["phase1_history"]["val_rmse"]
     ax2.plot(EPOCHS, rmse, color=c, lw=2, label=lbl)
 ax2.set_xlabel("Epoch"); ax2.set_ylabel("Validation RMSE (cycles)")
-ax2.set_title("(b) Baselines — Zoomed")
+ax2.set_title("(b) Zoomed — 10–50 cycles")
 ax2.set_ylim(10, 50); ax2.legend(framealpha=0.8); ax2.set_xlim(1, 50)
 
 fig.tight_layout()

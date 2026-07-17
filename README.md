@@ -9,13 +9,20 @@ catastrophic forgetting that fits within TinyML memory and latency budgets.
 
 ## Key results
 
-- **Near-zero backward transfer (BWT ≈ 0)** after online adaptation, while LSTM,
-  CNN-LSTM, and CfC baselines forget catastrophically — held across anomaly
-  severity (1.0×–4.0×), all four C-MAPSS subsets (FD001–FD004), and the real-fault
-  FEMTO/PRONOSTIA bearing dataset.
+- **Zero backward transfer (BWT = 0 exactly)** after online adaptation — the
+  certified clean pathway references no adaptable parameter, so it is
+  bit-identical across any adaptation trajectory — while LSTM, CNN-LSTM, and CfC
+  baselines forget catastrophically. Held across anomaly severity (1.0×–4.0×),
+  all four C-MAPSS subsets (FD001–FD004), and the real-fault FEMTO/PRONOSTIA
+  bearing dataset.
+- **No accuracy cost:** offline FD001 RMSE 14.1 cycles vs. 13.6–13.8 for the
+  baselines, at 19× fewer parameters (the earlier ~55-cycle gap was a read-out
+  conditioning artifact, fixed by a constant output scale — see
+  `models/nested_lnn.py`).
 - **Plasticity without forgetting:** a bounded 18-parameter Level-1 read-out head
-  delivers a 17 % reduction in anomaly-task RMSE while the clean-task perturbation
-  stays bounded by construction (≤ s|g|).
+  delivers a 14 % reduction in anomaly-task RMSE while any head-engaged
+  clean-task exposure stays bounded by construction (≤ s|g|) and observable at
+  runtime.
 - **Measured on real hardware (ESP32-D0WD-V3, 240 MHz, 520 KB SRAM):**
   **8.7 ms** INT8 inference (10× faster, 16× smaller than the LSTM) and an
   on-device Level-1 DGD update that adds only **21 µs** with zero dynamic
@@ -89,11 +96,12 @@ nested_lnn/
 │   └── generate_*_figures.py / extract_paper_numbers.py
 ├── esp32_firmware/          # PlatformIO project (inference + update benchmark)
 ├── runs_dynamics/           # experiment outputs (JSON backing the paper numbers)
-└── paper_overleaf/          # LNCS paper (main.tex, figures, compiled main.pdf)
+└── paper_overleaf/          # Elsevier cas-sc paper (main.tex, figures, main.pdf)
 ```
 
 ## Paper
 
 The full write-up — methodology, the Backward-Transfer analysis, experimental
-results, and the ESP32 hardware validation — is in `paper_overleaf/`
-(LNCS format; `main.tex` compiles with `pdflatex`).
+results, uncertainty quantification, and the ESP32 hardware validation — is in
+`paper_overleaf/` (Elsevier `cas-sc` format, targeting Reliability Engineering
+& System Safety; `main.tex` compiles with `pdflatex` or `tectonic`).

@@ -78,6 +78,8 @@ def export_nested_lnn(model: NestedLNN, out_dir: Path) -> None:
         ("sensory_to_inter.mask", "MASK_sensory_inter"),
         ("cfc.W_f.weight", "W_cfc_f"),
         ("cfc.W_f.bias", "B_cfc_f"),
+        ("cfc.W_tau.weight", "W_cfc_tau"),
+        ("cfc.W_tau.bias", "B_cfc_tau"),
         ("cfc.W_gate.weight", "W_cfc_gate"),
         ("cfc.W_gate.bias", "B_cfc_gate"),
         ("command_to_motor.weight", "W_command_motor"),
@@ -116,10 +118,11 @@ def export_nested_lnn(model: NestedLNN, out_dir: Path) -> None:
     # ---- Level-1: FP32 params in .data (SRAM, mutable) ----------------
     tau_arrays = []
     level1_names = [
-        ("cfc.W_tau.weight", "W_tau"),
-        ("cfc.W_tau.bias", "B_tau"),
         ("tau_scale", "tau_scale"),
         ("tau_delta", "tau_delta"),
+        ("level1_head.weight", "head_weight"),
+        ("level1_head.bias", "head_bias"),
+        ("head_gate", "head_gate"),
     ]
     total_fp32_bytes = 0
     for key, cname in level1_names:

@@ -148,7 +148,7 @@ float run_nested_lnn() {
         }
     }
     float out; fc(&out, W_cm, b_cm, h, NLP_C, 1);
-    return out;
+    return 125.f * out;  // constant output scale (= RUL clip); see models/nested_lnn.py
 }
 
 // ============================================================================

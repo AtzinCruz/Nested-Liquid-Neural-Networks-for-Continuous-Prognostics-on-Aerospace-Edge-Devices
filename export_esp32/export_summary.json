@@ -1,9 +1,9 @@
 [
   {
     "model": "nested_lnn",
-    "total_params": 3538,
-    "fp32_kb": 13.82,
-    "int8_kb": 3.46
+    "total_params": 3558,
+    "fp32_kb": 13.9,
+    "int8_kb": 3.47
   },
   {
     "model": "lstm",

@@ -5,7 +5,7 @@ Consumes:
     runs_dynamics/<SUBSET>/dynamics_agg.json   (per-dataset, multi-seed)
     runs_dynamics/severity_sweep.json          (FD001 amplitude sweep)
 
-Produces (in paper/figures/):
+Produces (in paper_overleaf/figures/):
     fig_forgetting_onset      per-epoch clean-test RMSE during Phase 2 (FD001)
     fig_plasticity_stability  anomaly-task RMSE (learns) vs clean RMSE (forgets)
     fig_severity_sweep        forgetting magnitude vs anomaly severity
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RUNS = ROOT / "runs_dynamics"
-OUT = ROOT / "paper" / "figures"
+OUT = ROOT / "paper_overleaf" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 # Model display config (order matters for legends).

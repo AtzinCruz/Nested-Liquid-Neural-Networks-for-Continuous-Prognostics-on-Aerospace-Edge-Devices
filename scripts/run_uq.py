@@ -89,7 +89,8 @@ class HeteroHead(torch.nn.Module):
     def forward(self, seq):
         with torch.no_grad():
             h = self._hidden(seq)
-            y0 = self.base.command_to_motor(h).squeeze(-1)   # frozen Level-0 RUL
+            y0 = (self.base.output_scale
+                  * self.base.command_to_motor(h)).squeeze(-1)  # frozen Level-0 RUL
         resid = self.scale * self.gate * torch.tanh(self.mu(h)).squeeze(-1)
         mu = y0 + resid
         logvar = self.logvar(h).squeeze(-1)
