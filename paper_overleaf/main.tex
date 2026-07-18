@@ -589,7 +589,7 @@ where baseline forgetting is unbounded.
 An ad-hoc ``freeze the backbone, adapt the head'' baseline (\Cref{tab:fairness})
 achieves \emph{near}-zero BWT empirically, but its head reads and corrects the
 clean task directly, so nothing bounds the clean-task perturbation: BWT is
-$-0.59$ (LSTM) or $+0.17$ (CfC), small but not zero and not bounded a priori.
+$-0.46$ (LSTM) or $+0.18$ (CfC), small but not zero and not bounded a priori.
 The \nested{} differs in two structural respects shown above: (a) Level-0 is
 masked, not merely initialised-and-left-alone, and (b) the gated, bounded head
 makes the clean-task perturbation provably at most $s|g|$ and $0$ at
@@ -1093,17 +1093,25 @@ is a genuine distribution shift.
   \label{fig:severity_sweep}
 \end{figure}
 
-Baseline forgetting scales with anomaly severity: larger distribution shifts
-drive larger destructive weight updates, so the post-adaptation clean RMSE and
-the magnitude of negative BWT both grow with the amplification factor.
-The \nested{} BWT remains $\approx0$ across the entire sweep --- the near-zero
+Beyond the mildest setting, baseline forgetting scales with anomaly severity:
+larger distribution shifts drive larger destructive weight updates, so from
+$1.5\times$ upward the LSTM's BWT worsens monotonically from $-12.0$ to
+$-18.8$.
+The \nested{} BWT remains exactly $0$ across the entire sweep --- the
 safeguard is independent of how severe the in-flight anomaly is, a property no
 regularisation-based method can offer.
-Notably, the EWC baseline is most effective at moderate severity
-($2\times$, $\bwt = -1.13$) but its protection erodes as the anomaly intensifies
-($4\times$, $\bwt = -3.72$): the fixed Fisher penalty is increasingly overpowered
-by the larger task-loss gradients of a more extreme distribution shift,
-illustrating exactly the failure mode that a \emph{structural} mask avoids.
+The EWC baseline exposes why. Its protection is \emph{non-monotonic} in
+severity: strongest at moderate shift ($2\times$, $\bwt = -0.42$), eroding as
+the anomaly intensifies ($4\times$, $\bwt = -3.04$) because the fixed Fisher
+penalty is increasingly overpowered by larger task-loss gradients---and,
+strikingly, failing almost completely at the \emph{mildest} setting
+($1.0\times$, $\bwt = -11.2$, on par with naive fine-tuning): when the anomaly
+stream is close to the clean distribution, its gradients point along the same
+directions the Fisher matrix marks as important, so the penalty cannot
+separate ``update for the anomaly'' from ``overwrite the clean task.'' A
+learned importance metric thus fails at both ends of the severity axis for
+opposite reasons, illustrating exactly the failure mode that a
+\emph{structural} mask avoids.
 
 \subsection{Comparison to Established Continual-Learning Baselines}
 \label{sec:ewc}
@@ -1203,11 +1211,11 @@ both the LSTM and the CfC we freeze the recurrent body and Phase-2-adapt
 compare against their full-fine-tune counterparts under the identical protocol
 (\Cref{tab:fairness}, FD001, 5 seeds).
 The effect is unambiguous and architecture-independent: full fine-tuning forgets
-catastrophically ($\bwt = -13.98$ LSTM, $-12.00$ CfC), but freezing the
+catastrophically ($\bwt = -13.26$ LSTM, $-12.01$ CfC), but freezing the
 recurrent base and adapting only the head collapses forgetting to near zero
-($\bwt = -0.59$ LSTM, $+0.17$ CfC)---and, because the frozen base preserves the
+($\bwt = -0.46$ LSTM, $+0.18$ CfC)---and, because the frozen base preserves the
 well-trained representation, it simultaneously \emph{lowers} post-adaptation
-RMSE ($28.0\to14.6$ LSTM, $25.6\to13.4$ CfC). Forgetting is therefore governed
+RMSE ($27.2\to14.4$ LSTM, $25.5\to13.4$ CfC). Forgetting is therefore governed
 by \emph{what} is adapted, not by which backbone or which regularisation
 strategy is used. This is precisely the principle the \nested{} makes
 structural: the Level-0/Level-1 split bakes the freeze in at design time, with a
@@ -1227,10 +1235,10 @@ storing a full-size backbone in writable memory.
     \toprule
     Backbone & Phase-2 adaptation & Trainable params & RMSE$_\text{post}$ & BWT \\
     \midrule
-    LSTM & Full fine-tune          & 56{,}641 & 28.0 & $-13.98$ \\
-    LSTM & Head-only (base frozen)  & 2{,}113  & 14.6 & $\mathbf{-0.59}$ \\
-    CfC  & Full fine-tune          & 16{,}433 & 25.6 & $-12.00$ \\
-    CfC  & Frozen-base (head adapt) & 1{,}601  & 13.4 & $\mathbf{+0.17}$ \\
+    LSTM & Full fine-tune          & 56{,}641 & 27.2 & $-13.26$ \\
+    LSTM & Head-only (base frozen)  & 2{,}113  & 14.4 & $\mathbf{-0.46}$ \\
+    CfC  & Full fine-tune          & 16{,}433 & 25.5 & $-12.01$ \\
+    CfC  & Frozen-base (head adapt) & 1{,}601  & 13.4 & $\mathbf{+0.18}$ \\
     \midrule
     \nested{} & Level-1 (+head), Level-0 frozen & 51 & \textbf{13.7} & $\mathbf{0.00}$ \\
     \bottomrule
@@ -1266,57 +1274,56 @@ $13.20 \pm 0.14$ cycles, while $\bwt$ remains exactly $0$: capacity buys a
 marginal accuracy gain and never touches the safeguard.
 
 \paragraph{Width Pareto frontier.}
-A single wide point invites the question of \emph{where} the forgetting
-guarantee begins to cost accuracy, and whether a sweet spot exists. We therefore
+A single wide point invites the question of \emph{where} capacity stops
+mattering, and whether the guarantee costs anything at any width. We therefore
 sweep the NCP width over $\text{inter}\in\{16,32,48,64,96\}$ (command held at
 inter$/2$), training each configuration from scratch under the identical
 protocol (50 Phase-1 epochs, 12 Phase-2 epochs, 3 seeds) and recording offline
 RMSE, parameter count, and Phase-2 BWT. \Cref{fig:width_pareto} plots the
 resulting frontier.
-Offline RMSE falls monotonically with width: from $69.7$ cycles at the smallest
-NCP ($\text{inter}{=}16$, $924$ parameters) to $54.8$ at the default
-$\text{inter}{=}32$ ($2{,}996$), $49.1$ at $\text{inter}{=}48$ ($6{,}220$),
-$47.1$ at $\text{inter}{=}64$ ($10{,}596$, the wide variant above), and $31.3$
-at $\text{inter}{=}96$ ($22{,}804$). The frontier is steepest below
-$\text{inter}{=}48$ and then flattens through $\text{inter}{=}64$---the
-$5.4\times$ parameter increase from $32$ to $64$ buys only $7.8$ cycles---before
-the largest model closes most of the remaining gap toward the competitive
-LSTM band ($\approx13.5$ cycles, dashed). The widest point is also the least
-stable ($\pm6.4$ cycles across seeds), indicating that at $22{,}804$ parameters
-the under-constrained NCP begins to overfit the FD001 training set; the
-$\text{inter}{=}48$--$64$ range is the practical sweet spot, recovering most of
-the accuracy at a fraction of the parameters and within the SRAM budget.
-Crucially, $\bwt \approx 0$ holds at \emph{every} width
+The frontier has a single sharp knee at the default width: RMSE falls from
+$17.5 \pm 1.5$ cycles at the smallest NCP ($\text{inter}{=}16$, $924$
+parameters) to $13.6 \pm 0.1$ at $\text{inter}{=}32$ ($2{,}996$), and is
+essentially flat thereafter---$13.4$ at $\text{inter}{=}48$, $13.2$ at
+$\text{inter}{=}64$, and $13.4$ at $\text{inter}{=}96$
+($22{,}804$ parameters). The $7.6\times$ parameter increase from the default
+to the widest configuration buys at most $0.4$ cycles, within seed noise, and
+the mild uptick and variance growth at $\text{inter}{=}96$ ($\pm0.3$) suggest
+the onset of overfitting. The default $2{,}996$-parameter model therefore
+already sits at the knee of the accuracy--capacity frontier, inside the
+competitive LSTM band (dashed)---capacity is not the binding constraint.
+Crucially, $\bwt = 0$ holds exactly at \emph{every} width
 (\Cref{fig:width_pareto}b): the forgetting safeguard is structural and
-independent of capacity, so widening the NCP buys accuracy without ever eroding
-stability. This isolates the accuracy gap as a pure capacity choice and gives a
-principled knob for trading SRAM footprint against offline error at design time.
+independent of capacity, so the width knob trades SRAM footprint against
+(marginal) offline error without ever touching stability.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig_width_pareto}
   \caption{NCP width Pareto frontier (FD001, 3 seeds, error bars $=\pm1\sigma$).
-    \emph{(a)} Offline RMSE falls monotonically as the NCP widens, approaching
-    the competitive LSTM band (dashed) only at large parameter counts.
-    \emph{(b)} $\bwt \approx 0$ is preserved at every width, confirming the
+    \emph{(a)} Offline RMSE falls steeply to the default width
+    ($\text{inter}{=}32$) and is flat thereafter, tracking the competitive
+    LSTM band (dashed) from $2{,}996$ parameters onward.
+    \emph{(b)} $\bwt = 0$ exactly at every width, confirming the
     forgetting safeguard is decoupled from model capacity.}
   \label{fig:width_pareto}
 \end{figure}
 
 \begin{table}[htbp]
   \centering
-  \caption{NCP width sweep on FD001 (3 seeds). Offline RMSE improves with
-    capacity while the structural $\bwt \approx 0$ safeguard is preserved throughout.}
+  \caption{NCP width sweep on FD001 (3 seeds). Offline RMSE reaches the
+    competitive band at the default width and is flat thereafter; the
+    structural $\bwt = 0$ safeguard is preserved at every width.}
   \label{tab:width_sweep}
   \begin{tabular}{rrcc}
     \toprule
     NCP inter & Parameters & Offline RMSE & BWT \\
     \midrule
-    16 & 924    & $69.7 \pm 0.5$ & $0.00$ \\
-    32 & 2{,}996 & $54.8 \pm 0.2$ & $0.00$ \\
-    48 & 6{,}220 & $49.1 \pm 0.4$ & $0.00$ \\
-    64 & 10{,}596 & $47.1 \pm 0.4$ & $0.00$ \\
-    96 & 22{,}804 & $31.3 \pm 6.4$ & $0.00$ \\
+    16 & 924    & $17.5 \pm 1.5$ & $0.00$ \\
+    32 & 2{,}996 & $13.6 \pm 0.1$ & $0.00$ \\
+    48 & 6{,}220 & $13.4 \pm 0.1$ & $0.00$ \\
+    64 & 10{,}596 & $13.2 \pm 0.2$ & $0.00$ \\
+    96 & 22{,}804 & $13.4 \pm 0.3$ & $0.00$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -1392,18 +1399,22 @@ the single-condition min-max normalisation, and FD003 adds a second
   \label{fig:cross_dataset}
 \end{figure}
 
-The cross-dataset results sharpen the central claim in two ways.
-First, the \nested{} forgetting safeguard is dataset-independent: $\bwt \approx 0$
-holds across FD001--FD004 (the small $\pm0.0$ entries are
-floating-point values rounding to zero at two decimals).
-Second, baseline forgetting \emph{worsens} on the harder multi-condition
+The cross-dataset results sharpen the central claim in three ways.
+First, the \nested{} forgetting safeguard is dataset-independent: $\bwt = 0$
+exactly on every subset, as the structural argument of \Cref{sec:bwtproof}
+requires.
+Second, offline parity is also dataset-independent: the \nested{}'s
+pre-adaptation RMSE (17.7 on FD002, 14.7 on FD003, 19.6 on FD004) sits within
+${\sim}1.5$ cycles of the best baseline on every subset.
+Third, baseline forgetting \emph{worsens} on the harder multi-condition
 subsets: on FD004 (six operating conditions, two fault modes) the LSTM suffers
-$\bwt = -56.6$ and its post-adaptation RMSE blows up to 76.0 cycles, whereas the
-\nested{} holds at 34.4 cycles.
-On both FD002 and FD004 the \nested{}'s post-adaptation RMSE is therefore
-\emph{competitive with or better than} the forgotten baselines --- the offline
-accuracy disadvantage observed on FD001 inverts once the baselines are exposed
-to a realistic online anomaly under a difficult operating regime.
+$\bwt = -49.4$ and its post-adaptation RMSE blows up to 68.9 cycles, whereas
+the \nested{} holds at 19.6.
+The consequence is stark: after one online adaptation episode the \nested{} is
+the \emph{most accurate} model on the original task on all four subsets---by a
+factor of $1.5\times$ (FD003, versus CNN-LSTM) to $3.5\times$ (FD004, versus
+LSTM)---while also being the smallest and the only one whose certified output
+provably did not move.
 
 \begin{table}[htbp]
   \centering
@@ -1416,12 +1427,12 @@ to a realistic online anomaly under a difficult operating regime.
     \midrule
     \multirow{2}{*}{FD001} & RMSE$_\text{post}$ & \textbf{13.7} & 25.4 & 27.5 & 26.1 \\
      & BWT & +0.0 & -11.9 & -13.6 & -11.8 \\ \midrule
-    \multirow{2}{*}{FD002} & RMSE$_\text{post}$ & 43.5 & 41.9 & 47.0 & 43.6 \\
-     & BWT & +0.0 & -25.1 & -30.5 & -27.5 \\ \midrule
+    \multirow{2}{*}{FD002} & RMSE$_\text{post}$ & \textbf{17.7} & 37.8 & 45.2 & 37.1 \\
+     & BWT & 0.0 & -21.1 & -28.7 & -21.0 \\ \midrule
     \multirow{2}{*}{FD003} & RMSE$_\text{post}$ & \textbf{14.7} & 34.9 & 36.2 & 28.9 \\
      & BWT & 0.0 & -17.1 & -23.0 & -15.9 \\ \midrule
-    \multirow{2}{*}{FD004} & RMSE$_\text{post}$ & 34.4 & 41.3 & 76.0 & 55.5 \\
-     & BWT & -0.1 & -21.4 & -56.6 & -36.7 \\
+    \multirow{2}{*}{FD004} & RMSE$_\text{post}$ & \textbf{19.6} & 41.1 & 68.9 & 43.7 \\
+     & BWT & 0.0 & -21.0 & -49.4 & -24.3 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -1447,37 +1458,37 @@ Phase-2 adaptation target, and BWT is measured on the remaining clean bearings.
   \centering
   \caption{Real-fault forgetting on FEMTO FD1 (3 seeds): Phase-2 adaptation to an
     unseen, physically-measured bearing fault. The \nested{} preserves
-    $\bwt \approx 0$ on real-fault data, while the full-fine-tune baselines
-    forget. Absolute RMSE is high for all models---bearing RUL from raw
-    vibration is a hard, out-of-domain regression for these small recurrent
-    models---so the comparison of interest is the BWT, not the RMSE.}
+    $\bwt = 0$ exactly on real-fault data---and, after adaptation, is also
+    the most accurate model on the clean bearings---while the full-fine-tune
+    baselines forget.}
   \label{tab:femto}
   \begin{tabular}{lccc}
     \toprule
     Model & Parameters & RMSE$_\text{post}$ & BWT \\
     \midrule
-    LSTM            & 56{,}385 & \textbf{16.2} & $-3.65$ \\
-    CNN-LSTM        & 65{,}153 & 15.7 & $-3.82$ \\
-    CfC             & 16{,}385 & 16.9 & $+8.79$ \\
-    \nested{} (tau-only) & 2{,}946 & 111.3 & $\mathbf{0.00}$ \\
-    \nested{} (+ head)   & 2{,}964 & 111.3 & $\mathbf{0.00}$ \\
+    LSTM            & 56{,}385 & 16.4 & $-4.01$ \\
+    CNN-LSTM        & 65{,}153 & 16.0 & $-3.56$ \\
+    CfC             & 16{,}385 & 17.0 & $+8.56$ \\
+    \nested{} (tau-only) & 2{,}946 & 14.2 & $\mathbf{0.00}$ \\
+    \nested{} (+ head)   & 2{,}964 & \textbf{14.0} & $\mathbf{0.00}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\Cref{tab:femto} reports the result. The \nested{} preserves $\bwt \approx 0.00$
-on a real fault---the structural Level-0 mask transfers directly from the
-synthetic C-MAPSS setting to measured bearing degradation---whereas the
-full-fine-tune LSTM and CNN-LSTM forget ($\bwt = -3.65$, $-3.82$) and the
-unconstrained CfC is destabilised by the shift ($\bwt = +8.79$, i.e.\ its clean
-error \emph{changes} substantially, here by chance improving). We report the
-honest limitation plainly: the \nested{}'s absolute FEMTO RMSE is high
-($\approx111$ cycles), because a $3$\,KB frozen-base model extracting RUL from
-raw vibration is heavily capacity-limited on this out-of-domain task; the
-baselines are an order of magnitude larger and fit it better. The contribution
-of this experiment is not bearing-RUL accuracy but the demonstration that the
-\emph{near-zero-forgetting safeguard holds on a real, non-synthetic fault}---directly
-addressing the concern that the in-flight anomaly is simulated.
+\Cref{tab:femto} reports the result. The \nested{} preserves $\bwt = 0$
+exactly on a real fault---the structural Level-0 mask transfers directly from
+the synthetic C-MAPSS setting to measured bearing degradation---whereas the
+full-fine-tune LSTM and CNN-LSTM forget ($\bwt = -4.01$, $-3.56$) and the
+unconstrained CfC is destabilised by the shift ($\bwt = +8.56$, i.e.\ its clean
+error \emph{changes} substantially, here by chance improving). The accuracy
+picture mirrors C-MAPSS: offline, the larger LSTM and CNN-LSTM fit the
+bearings somewhat better ($12.4$ versus the \nested{}'s $14.0$ cycles), but
+after one adaptation episode the \nested{} is the most accurate model on the
+clean bearings ($14.0$ versus $16.0$--$17.0$) because it alone did not pay a
+forgetting tax. The experiment thus demonstrates both halves of the claim on
+real, non-synthetic fault data: the \emph{zero-forgetting safeguard holds},
+and it costs no deployed accuracy---directly addressing the concern that the
+in-flight anomaly of the preceding sections is simulated.
 
 % =============================================================
 \subsection{Calibrated Predictive Intervals}
@@ -1503,48 +1514,59 @@ LSTM ensemble.
 
 \begin{table}[htbp]
   \centering
-  \caption{Calibrated $90\%$ predictive intervals on FD001 (5 heads), after
-    validation-set variance recalibration. PICP near $0.90$ indicates correct
-    coverage; cal-MAE is the mean $|$empirical$-$nominal$|$ over the whole
-    reliability curve (lower is better). The \nested{} adds the entire UQ
-    pathway at Level-1 with the certified base frozen, and is the
-    \emph{better-calibrated} of the two on both the clean and the shifted set.}
+  \caption{$90\%$ predictive intervals on FD001 (5 heteroscedastic heads),
+    after validation-set variance recalibration. PICP near $0.90$ indicates
+    correct coverage; MPIW is the mean interval width in cycles (narrower is
+    better at equal coverage); cal-MAE is the mean $|$empirical$-$nominal$|$
+    over the whole reliability curve (lower is better). The \nested{} carries
+    the entire UQ pathway at Level-1 with the certified base frozen.}
   \label{tab:uq}
-  \begin{tabular}{lcccc}
+  \begin{tabular}{lcccccc}
     \toprule
-    & \multicolumn{2}{c}{Clean test} & \multicolumn{2}{c}{Anomaly stream} \\
-    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-    Model & PICP$_{90}$ & cal-MAE & PICP$_{90}$ & cal-MAE \\
+    & \multicolumn{3}{c}{Clean test} & \multicolumn{3}{c}{Anomaly stream} \\
+    \cmidrule(lr){2-4}\cmidrule(lr){5-7}
+    Model & PICP$_{90}$ & MPIW & cal-MAE & PICP$_{90}$ & MPIW & cal-MAE \\
     \midrule
-    \nested{} (L1 ensemble) & $0.95$ & $\mathbf{0.094}$ & $1.00$ & $\mathbf{0.066}$ \\
-    LSTM ensemble           & $1.00$ & $0.163$          & $0.97$ & $0.077$ \\
+    \nested{} (L1 ensemble) & $\mathbf{0.91}$ & $\mathbf{55.8}$ & $\mathbf{0.088}$ & $0.74$ & $\mathbf{73.8}$ & $0.135$ \\
+    LSTM ensemble           & $1.00$ & $121.6$ & $0.163$ & $\mathbf{0.97}$ & $121.6$ & $\mathbf{0.077}$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\Cref{fig:uq,tab:uq} report the result. After recalibration both models reach
-near-nominal $90\%$ coverage, but across the \emph{whole} reliability curve the
-\nested{} is the better-calibrated estimator---cal-MAE $0.094$ versus $0.163$ on
-the clean test set, and $0.066$ versus $0.077$ on the anomaly stream---despite
-carrying its entire uncertainty pathway in the small Level-1 head rather than
-across a full network. The intervals are admittedly wide (clean
-MPIW${\approx}211$ cycles), an honest consequence of the capacity-limited frozen
-base: width tracks point accuracy, and the same NCP-width knob that closes the
-accuracy gap (\Cref{sec:capacity}) narrows the intervals. The two findings that
-matter for a reliability audience are that (i) the architecture yields
-\emph{calibrated} intervals that remain calibrated under the anomaly shift, and
-(ii) it does so without modifying the certified Level-0 base, so the
-$\bwt\approx0$ safeguard and the predictive-interval machinery coexist by
-construction.
+\Cref{fig:uq,tab:uq} report the result, and it splits cleanly by evaluation
+set. On the \emph{clean} test set the \nested{} is the decisively
+better-calibrated estimator: coverage lands at the nominal value
+($\mathrm{PICP}_{90} = 0.91$; cal-MAE $0.088$ versus $0.163$) with intervals
+less than half the width of the LSTM ensemble's ($55.8$ versus $121.6$
+cycles)---the LSTM ensemble ``achieves'' coverage only by blanket
+overcoverage ($\mathrm{PICP}_{90} = 1.00$), which is itself miscalibration.
+On the \emph{anomaly} stream we report the honest weakness: the \nested{}'s
+coverage drops to $0.74$, because its aleatory variance head was fitted on
+clean data and the shift inflates errors faster than the predicted variance;
+the LSTM ensemble retains coverage ($0.97$) but only through intervals of
+$121.6$ cycles against an anomaly-set RMSE of ${\sim}30$---roughly
+$4\times$ wider than the errors they cover, and therefore of limited
+scheduling value. The structural point favours a remedy: the entire UQ
+pathway, including the single recalibration scalar, is Level-1 and
+SRAM-resident, so coverage under a detected shift can be restored by
+re-fitting that one scalar online on a small shifted calibration
+window---the same bounded, auditable update mechanism as the read-out
+head---without touching the certified Level-0 base. We leave this online
+recalibration to future work. The two findings that matter for a reliability
+audience stand: (i) at the deployed operating point the architecture yields
+sharp, nominally-calibrated intervals, and (ii) the entire predictive-interval
+machinery coexists with the $\bwt = 0$ safeguard by construction.
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig_uq}
   \caption{Reliability diagrams (empirical vs.\ nominal coverage) after
-    validation-set recalibration. \emph{(a)} Clean test set; \emph{(b)} anomaly
-    stream. The \nested{} Level-1 ensemble (blue) tracks the ideal diagonal more
-    closely than the heteroscedastic LSTM ensemble (red) on both, with the lower
-    calibration error reported in the legend.}
+    validation-set recalibration. \emph{(a)} Clean test set: the \nested{}
+    Level-1 ensemble (blue) tracks the ideal diagonal closely while the
+    heteroscedastic LSTM ensemble (red) overcovers throughout. \emph{(b)}
+    Anomaly stream: the shift pushes the \nested{} into undercoverage (the
+    honest weakness discussed in the text) while the LSTM ensemble retains
+    coverage through much wider intervals. Calibration error in the legend.}
   \label{fig:uq}
 \end{figure}
 
@@ -1764,8 +1786,8 @@ memory efficiency.
   \includegraphics[width=0.72\textwidth]{fig_radar}
   \caption{Multi-criteria radar comparison (all axes: higher = better,
     normalised 0--1 within each criterion).
-    The \nested{} dominates on stability, speed, and memory axes.
-    Baselines are superior on offline accuracy only.}
+    The \nested{} dominates on stability, speed, and memory axes while
+    matching the baselines on offline accuracy.}
   \label{fig:radar}
 \end{figure}
 

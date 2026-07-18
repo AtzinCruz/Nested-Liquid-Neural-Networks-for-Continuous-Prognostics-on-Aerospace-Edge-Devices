@@ -2,46 +2,46 @@
   "nested_lnn": {
     "parameters": 2964,
     "n_seeds": 3,
-    "rmse_base_mean": 111.2764180501302,
-    "rmse_post_mean": 111.2764180501302,
-    "rmse_post_std": 0.3107986293396854,
+    "rmse_base_mean": 14.015469868977865,
+    "rmse_post_mean": 14.015469868977865,
+    "rmse_post_std": 0.5649545387665146,
     "bwt_mean": 0.0,
     "bwt_std": 0.0
   },
   "nested_lnn_tauonly": {
     "parameters": 2946,
     "n_seeds": 3,
-    "rmse_base_mean": 111.2749760945638,
-    "rmse_post_mean": 111.2749735514323,
-    "rmse_post_std": 0.3122062351838254,
-    "bwt_mean": 2.5431315104166665e-06,
-    "bwt_std": 3.596531072929624e-06
+    "rmse_base_mean": 14.145158449808756,
+    "rmse_post_mean": 14.145158449808756,
+    "rmse_post_std": 0.6618597345472466,
+    "bwt_mean": 0.0,
+    "bwt_std": 0.0
   },
   "lstm": {
     "parameters": 56385,
     "n_seeds": 3,
-    "rmse_base_mean": 12.539780616760254,
-    "rmse_post_mean": 16.187397956848145,
-    "rmse_post_std": 0.40388944893325684,
-    "bwt_mean": -3.6476173400878906,
-    "bwt_std": 0.23816143828344627
+    "rmse_base_mean": 12.409884770711264,
+    "rmse_post_mean": 16.41950798034668,
+    "rmse_post_std": 0.067574130688144,
+    "bwt_mean": -4.009623209635417,
+    "bwt_std": 0.5748603017233244
   },
   "cnn_lstm": {
     "parameters": 65153,
     "n_seeds": 3,
-    "rmse_base_mean": 11.863980611165365,
-    "rmse_post_mean": 15.680891990661621,
-    "rmse_post_std": 0.6822812034787186,
-    "bwt_mean": -3.8169113794962564,
-    "bwt_std": 1.007514994675291
+    "rmse_base_mean": 12.448570251464844,
+    "rmse_post_mean": 16.012592633565266,
+    "rmse_post_std": 0.39284619534628645,
+    "bwt_mean": -3.5640223821004233,
+    "bwt_std": 0.7034283930098121
   },
   "cfc": {
     "parameters": 16385,
     "n_seeds": 3,
-    "rmse_base_mean": 25.67705535888672,
-    "rmse_post_mean": 16.8857479095459,
-    "rmse_post_std": 0.0449681091360802,
-    "bwt_mean": 8.79130744934082,
-    "bwt_std": 2.3734456074349994
+    "rmse_base_mean": 25.507619222005207,
+    "rmse_post_mean": 16.947580337524414,
+    "rmse_post_std": 0.09816901845131984,
+    "bwt_mean": 8.560038884480795,
+    "bwt_std": 3.9318531056131194
   }
 }

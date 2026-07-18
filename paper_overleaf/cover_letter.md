@@ -27,11 +27,15 @@ zero Flash writes.
 
 Three aspects address the expectations of a reliability audience directly:
 
-1. **Calibrated uncertainty.** The model reports calibrated 90% predictive
-   intervals, with the entire uncertainty pathway (heteroscedastic ensemble
-   heads) carried at Level 1 — so interval calibration and the zero-forgetting
-   safeguard coexist by construction, and calibration is preserved under the
-   anomaly shift (Section "Calibrated Predictive Intervals").
+1. **Calibrated uncertainty.** The model reports 90% predictive intervals that
+   are nominally calibrated on the deployed operating point (PICP 0.91,
+   cal-MAE 0.088, at less than half the width of an LSTM-ensemble baseline),
+   with the entire uncertainty pathway (heteroscedastic ensemble heads)
+   carried at Level 1 — so interval calibration and the zero-forgetting
+   safeguard coexist by construction. We report honestly that coverage
+   degrades under the unseen anomaly shift, and show the architecture
+   localises the remedy to a single SRAM-resident recalibration scalar
+   (Section "Calibrated Predictive Intervals").
 
 2. **Operational consequence.** We map forgetting-induced RUL error through the
    asymmetric PHM cost to a maintenance-decision consequence, connecting the

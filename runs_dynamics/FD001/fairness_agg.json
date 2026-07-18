@@ -5,11 +5,11 @@
     "parameters": 56641,
     "phase2_trainable": 56641,
     "n_seeds": 5,
-    "rmse_base_mean": 14.02052001953125,
-    "rmse_post_mean": 28.00273895263672,
-    "rmse_post_std": 2.2224256213667366,
-    "bwt_mean": -13.982218933105468,
-    "bwt_std": 2.1947693959270382
+    "rmse_base_mean": 13.923711204528809,
+    "rmse_post_mean": 27.18334197998047,
+    "rmse_post_std": 2.322079772003194,
+    "bwt_mean": -13.25963077545166,
+    "bwt_std": 2.2605553296214493
   },
   "lstm_headonly": {
     "backbone": "lstm",
@@ -17,11 +17,11 @@
     "parameters": 56641,
     "phase2_trainable": 2113,
     "n_seeds": 5,
-    "rmse_base_mean": 14.02052001953125,
-    "rmse_post_mean": 14.608001327514648,
-    "rmse_post_std": 0.8422550712954885,
-    "bwt_mean": -0.5874813079833985,
-    "bwt_std": 0.8481615657418503
+    "rmse_base_mean": 13.923711204528809,
+    "rmse_post_mean": 14.381219100952148,
+    "rmse_post_std": 0.28476474617634534,
+    "bwt_mean": -0.45750789642333983,
+    "bwt_std": 0.34205342104823505
   },
   "cfc_full": {
     "backbone": "cfc",
@@ -29,11 +29,11 @@
     "parameters": 16433,
     "phase2_trainable": 16433,
     "n_seeds": 5,
-    "rmse_base_mean": 13.604046058654784,
-    "rmse_post_mean": 25.60478820800781,
-    "rmse_post_std": 1.7355444243655582,
-    "bwt_mean": -12.000742149353027,
-    "bwt_std": 1.8283458324548014
+    "rmse_base_mean": 13.532924842834472,
+    "rmse_post_mean": 25.544245529174805,
+    "rmse_post_std": 2.247677804413368,
+    "bwt_mean": -12.011320686340332,
+    "bwt_std": 2.2945817935938817
   },
   "cfc_frozenbase": {
     "backbone": "cfc",
@@ -41,10 +41,10 @@
     "parameters": 16433,
     "phase2_trainable": 1601,
     "n_seeds": 5,
-    "rmse_base_mean": 13.604046058654784,
-    "rmse_post_mean": 13.437180328369141,
-    "rmse_post_std": 0.2669115130356489,
-    "bwt_mean": 0.16686573028564453,
-    "bwt_std": 0.253399412736013
+    "rmse_base_mean": 13.532924842834472,
+    "rmse_post_mean": 13.356398582458496,
+    "rmse_post_std": 0.40152395691261383,
+    "bwt_mean": 0.17652626037597657,
+    "bwt_std": 0.27550021083507675
   }
 }
